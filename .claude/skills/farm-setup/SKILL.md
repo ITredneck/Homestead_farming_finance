@@ -7,7 +7,7 @@ description: Set up the books for a new farm. Use when there are no books yet, o
 
 Keep it short and friendly. Ask a few things at a time, and let them skip anything. Everything can be added later.
 
-1. Run `uv run farm init --name "..."`. If `uv` is missing, help them install it from https://docs.astral.sh/uv/. Init also turns on the git hooks that keep `data/` private.
+1. Run `uv run farm init --name "..."`. If `uv` is missing, help them install it from https://docs.astral.sh/uv/. Init also turns on the git hooks that keep `data/` and the farm's name out of git. If they plan to share code, offer to add their family name, road or town to `data/private-words.txt`.
 2. **Money:** which accounts pay for farm things (checking, cash box, credit card, personal money)? Ask for a balance and its date, if they want balances to match the bank. `farm account add checking --kind bank --opening 1200 --as-of 2026-01-01`. Use a negative opening balance for money owed on a card.
 3. **Animals:** which herds or flocks, and how many head? `farm herd add chickens --species chicken --count 24`. Name an animal only if it has its own costs or records (a milk goat, a breeding bull): `farm animal add Daisy --herd goats --how start --purpose dairy`. If the herd count already includes it, add `--already-counted`.
 4. **Crops and products:** `farm center add garden --type crop`, `farm center add soap --type product`.

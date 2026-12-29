@@ -43,4 +43,4 @@ uv run farm sql "SELECT party, SUM(amount_cents)/100.0 AS paid FROM v_money WHER
 
 ## Privacy
 
-This repository is public and `data/` is private. Never put anything from `data/`, or real names, amounts or details about the farm, in code, tests, docs, commits, issues or pull requests. Never use `git add -f` or `--no-verify`.
+This repository is public and `data/` is private. Never put anything from `data/`, or real names, amounts or details about the farm, in code, tests, docs, commits, issues or pull requests. Never use `git add -f` or `--no-verify`. Git hooks refuse commits and pushes that contain a word from `data/private-words.txt`, but they can't see issues, pull requests or `gh` commands, so check that text yourself. If a hook stops you, remove the private word; don't work around it.

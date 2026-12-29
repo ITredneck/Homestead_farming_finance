@@ -18,6 +18,12 @@ Claude reads this file at the start of every session. Keep lasting facts here, s
 - how shared costs are split (for example: electric is 70% household, 30% chickens)
 """
 
+PRIVATE_WORDS = """# Git refuses to commit or push anything containing these, one per line.
+# The farm's name is added for you. Add others, such as a family name, road or town.
+"""
+# Dropped from the end of a farm's name, so "Two Oaks Farm" also protects "Two Oaks".
+GENERIC = ("farm", "farms", "homestead", "ranch", "acres", "llc", "inc")
+
 
 def table(header: list[str], rows: list[tuple], right: tuple[int, ...] = ()) -> None:
     if not rows:
@@ -51,6 +57,24 @@ def protect_repo() -> str | None:
     return None
 
 
+def protect_name(conn: sqlite3.Connection) -> None:
+    """Keep the farm's name on the list of words the git hooks refuse. Never removes any."""
+    name = " ".join((db.setting(conn, "name") or "").split())
+    if name.lower() in ("", "my farm"):
+        return
+    wanted, short = [name], name.split()
+    while len(short) > 2 and short[-1].lower().strip(".,") in GENERIC:
+        short = short[:-1]
+        wanted.append(" ".join(short))
+    path = db.data_dir() / "private-words.txt"
+    text = path.read_text(encoding="utf-8-sig") if path.exists() else PRIVATE_WORDS
+    listed = {line.strip().lower() for line in text.splitlines()}
+    missing = [word for word in wanted if word.lower() not in listed]
+    if missing:
+        text = "\n".join([text.rstrip("\n"), *missing, ""])
+        path.write_text(text, encoding="utf-8")
+
+
 def init(args: argparse.Namespace) -> None:
     fresh = not db.db_path().exists()
     conn = db.create()
@@ -62,6 +86,7 @@ def init(args: argparse.Namespace) -> None:
     notes = db.data_dir() / "notes.md"
     if not notes.exists():
         notes.write_text(NOTES, encoding="utf-8")
+    protect_name(conn)
     warning = protect_repo()
     print(f"{'Created' if fresh else 'Found'} the books for {db.setting(conn, 'name')}")
     print(f"  Data folder: {db.data_dir()} (never goes to git)")
@@ -83,6 +108,7 @@ def config(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
             value = str(folder)
         with db.writing(conn):
             conn.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (args.key, value))
+        protect_name(conn)
     table(["Setting", "Value"], [tuple(r) for r in conn.execute("SELECT * FROM settings")])
 
 
@@ -479,6 +505,7 @@ def status(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
         print(
             "  Backups are only on this computer. Set a second place: farm config backup-dir PATH"
         )
+    protect_name(conn)
     problem = protect_repo()
     if problem:
         print(f"  Note: {problem}")

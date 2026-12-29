@@ -46,9 +46,11 @@ data/
   backups/     a copy for each day you make changes
   exports/     accountant packs and CSV files
   notes.md     what Claude should remember about your farm
+  private-words.txt   words git must never publish
 ```
 
-- **It can't slip into this repository.** Git ignores `data/`. If a file is forced in anyway, hooks stop the commit and the push. `farm init` turns the hooks on.
+- **It can't slip into this repository.** Git ignores `data/`. If a file is forced in anyway, hooks stop the commit and the push. They also stop anything that mentions your farm's name. `farm init` turns the hooks on.
+- **Add other private words**, such as your family name or road, to `data/private-words.txt`, one per line. The hooks can't check issues, pull requests or edits you type on GitHub's website.
 - **What Claude reads is sent to Anthropic** to be processed, like anything else in Claude Code. That includes receipts and reports it opens.
 - **Set a second backup place**, such as a USB drive: `uv run farm config backup-dir "E:/farm-backup"`.
 - **You aren't locked in.** `uv run farm export` writes every table to CSV, and the `farm` command works without Claude.
