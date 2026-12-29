@@ -8,7 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import FarmError, __version__, books, db, equipment, herd, pack, reports
+from . import FarmError, __version__, books, db, equipment, herd, pack, reports, skills
 from .money import dollars, quantity
 
 NOTES = """# Notes about this farm
@@ -501,6 +501,10 @@ def status(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
     review = [q for q in reports.open_questions(conn, year) if "needs a category" in q]
     for question in review:
         print(f"  To decide: {question}")
+    if mine := skills.listed():
+        print(f"  Personal skills (read NAME/SKILL.md in {skills.folder()} before using one):")
+        for name, about in mine:
+            print(f"    {name}: {about}")
     if not db.setting(conn, "backup-dir"):
         print(
             "  Backups are only on this computer. Set a second place: farm config backup-dir PATH"

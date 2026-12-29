@@ -46,6 +46,7 @@ data/
   backups/     a copy for each day you make changes
   exports/     accountant packs and CSV files
   notes.md     what Claude should remember about your farm
+  skills/      your own instructions and scripts for Claude
   private-words.txt   words git must never publish
 ```
 
@@ -54,6 +55,15 @@ data/
 - **What Claude reads is sent to Anthropic** to be processed, like anything else in Claude Code. That includes receipts and reports it opens.
 - **Set a second backup place**, such as a USB drive: `uv run farm config backup-dir "E:/farm-backup"`.
 - **You aren't locked in.** `uv run farm export` writes every table to CSV, and the `farm` command works without Claude.
+
+## Make it your own
+
+Two places in `data/` change how Claude works for you, and neither goes to git:
+
+- **Facts and preferences** go in `notes.md`, which Claude reads every session. Just say "remember that the power bill is 70% household".
+- **Your own scripts and routines** go in `skills/`. Say something like "make a skill that reads the egg counts from the spreadsheet on my NAS", and Claude writes it with you.
+
+Each skill is a folder with a `SKILL.md`. Its description tells Claude when to use it, and the rest says how. `farm status` lists your skills at the start of a session, so Claude knows what you have. Only add scripts you trust: they run on your computer like any other program.
 
 ## Contributing
 

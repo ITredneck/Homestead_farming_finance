@@ -15,6 +15,7 @@ you  ->  Claude Code  ->  farm (Python command)  ->  data/farm.db (SQLite)
 | SQLite instead of CSV files | One file that enforces links and saves all or nothing. CSV is an export |
 | Single-entry with split lines, not double-entry | Enough for cash-method Schedule F, and simpler. Account balances still compare with bank statements |
 | Void and re-enter | The history stays readable, and nothing disappears |
+| Personal skills live in `data/skills`, and `farm status` lists them | They can hold private paths and names, so they stay out of git. Claude Code doesn't load skills from inside `data/` when it starts, and every session starts with `status` |
 | No runtime dependencies | Nothing to break between `git clone` and the first entry |
 
 ## Data model
