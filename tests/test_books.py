@@ -170,11 +170,22 @@ def test_old_backups_are_thinned(tmp_path):
 
 
 def test_new_books_upgrade_safely(farm, conn, monkeypatch):
+    before = len(db.MIGRATIONS)
     monkeypatch.setattr(
         db, "MIGRATIONS", [*db.MIGRATIONS, lambda c: c.execute("CREATE TABLE x (y)")]
     )
     upgraded = db.connect()
-    assert upgraded.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert upgraded.execute("PRAGMA user_version").fetchone()[0] == before + 1
     upgraded.close()
-    assert (db.data_dir() / "backups" / "before-upgrade-from-v1.db").exists()
+    assert (db.data_dir() / "backups" / f"before-upgrade-from-v{before}.db").exists()
     monkeypatch.undo()
+
+
+def test_farm_name_joins_the_private_words(farm):
+    words = db.data_dir() / "private-words.txt"
+    assert words.read_text(encoding="utf-8").splitlines()[-1] == "Test Farm"
+    words.write_text("Elm Road\n", encoding="utf-8")
+    farm("config", "name", "Two Oaks Farm")
+    farm("status")
+    kept = ["Elm Road", "Two Oaks Farm", "Two Oaks"]
+    assert words.read_text(encoding="utf-8").splitlines() == kept

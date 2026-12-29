@@ -14,6 +14,7 @@ Claude works out what you mean. A small program checks it, saves it, and does al
 - **Money:** purchases, sales and transfers, split between animals, crops, products and your household.
 - **Receipts:** put photos or PDFs in a folder, and Claude reads them and files them with the entry.
 - **Animals:** head counts, named animals, treatments with withdrawal dates, weights, eggs and milk.
+- **Equipment:** what you own, when you got it, what you paid, and what it costs to run.
 - **Costs:** what each herd or crop costs and earns, cost per dozen or gallon, lifetime cost of one animal.
 - **Taxes (US):** Schedule F totals (cash method) and a year-end pack for your accountant, with every receipt.
 
@@ -45,12 +46,24 @@ data/
   backups/     a copy for each day you make changes
   exports/     accountant packs and CSV files
   notes.md     what Claude should remember about your farm
+  skills/      your own instructions and scripts for Claude
+  private-words.txt   words git must never publish
 ```
 
-- **It can't slip into this repository.** Git ignores `data/`. If a file is forced in anyway, hooks stop the commit and the push. `farm init` turns the hooks on.
+- **It can't slip into this repository.** Git ignores `data/`. If a file is forced in anyway, hooks stop the commit and the push. They also stop anything that mentions your farm's name. `farm init` turns the hooks on.
+- **Add other private words**, such as your family name or road, to `data/private-words.txt`, one per line. The hooks can't check issues, pull requests or edits you type on GitHub's website.
 - **What Claude reads is sent to Anthropic** to be processed, like anything else in Claude Code. That includes receipts and reports it opens.
 - **Set a second backup place**, such as a USB drive: `uv run farm config backup-dir "E:/farm-backup"`.
 - **You aren't locked in.** `uv run farm export` writes every table to CSV, and the `farm` command works without Claude.
+
+## Make it your own
+
+Two places in `data/` change how Claude works for you, and neither goes to git:
+
+- **Facts and preferences** go in `notes.md`, which Claude reads every session. Just say "remember that the power bill is 70% household".
+- **Your own scripts and routines** go in `skills/`. Say something like "make a skill that reads the egg counts from the spreadsheet on my NAS", and Claude writes it with you.
+
+Each skill is a folder with a `SKILL.md`. Its description tells Claude when to use it, and the rest says how. `farm status` lists your skills at the start of a session, so Claude knows what you have. Only add scripts you trust: they run on your computer like any other program.
 
 ## Contributing
 

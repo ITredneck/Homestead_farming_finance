@@ -15,6 +15,7 @@ you  ->  Claude Code  ->  farm (Python command)  ->  data/farm.db (SQLite)
 | SQLite instead of CSV files | One file that enforces links and saves all or nothing. CSV is an export |
 | Single-entry with split lines, not double-entry | Enough for cash-method Schedule F, and simpler. Account balances still compare with bank statements |
 | Void and re-enter | The history stays readable, and nothing disappears |
+| Personal skills live in `data/skills`, and `farm status` lists them | They can hold private paths and names, so they stay out of git. Claude Code doesn't load skills from inside `data/` when it starts, and every session starts with `status` |
 | No runtime dependencies | Nothing to break between `git clone` and the first entry |
 
 ## Data model
@@ -24,6 +25,7 @@ you  ->  Claude Code  ->  farm (Python command)  ->  data/farm.db (SQLite)
 - **centers** are herds, animals, crops, products, `farm` and `household`. An animal belongs to a herd.
 - **herd_events** are arrivals and departures. Head counts on any date come from these.
 - **logs** are eggs, milk, harvests, treatments, weights, miles and notes.
+- **equipment** is what the farm owns. Each item is also a center (type `other`), so fuel and repairs can be recorded for it. Facts can be edited, and the old values go in `audit`. A price typed in with `--paid` is for things bought before the books; it never counts as spending, and it is shown next to purchases in the books, not added to them.
 
 ## Two ways to look at the same money
 

@@ -1,8 +1,9 @@
 #!/bin/sh
 # Refuses to let farm data into git. Used by the hooks next to it and by CI.
-#   farm-data-guard staged    what is about to be committed
-#   farm-data-guard tracked   everything git already tracks
-#   farm-data-guard push      commits about to be pushed (reads git's pre-push input)
+#   farm-data-guard staged         what is about to be committed
+#   farm-data-guard message FILE   the commit message
+#   farm-data-guard push           commits about to be pushed (reads git's pre-push input)
+#   farm-data-guard tracked        everything git already tracks (file names only)
 
 private='^"?data/|\.(db|db-journal|db-wal|db-shm|sqlite3?)"?$'
 # Receipts and exports saved in the wrong place. docs/ and tests/ may hold samples.
@@ -14,21 +15,70 @@ private_files() {
   printf '%s\n' "$files" | grep -iE "$stray" | grep -vE '^"?(docs|tests)/'
 }
 
+# The farm's name and anything else listed in data/private-words.txt, one per line. Case,
+# spaces and punctuation don't matter: "Two Oaks Farm" also finds two-oaks-farm and TwoOaksFarm.
+# Short ones must stand alone, so "Red Hen" doesn't trip over "shared hen".
+words="${FARM_DATA_DIR:-$(git rev-parse --show-toplevel)/data}/private-words.txt"
+patterns=
+[ -f "$words" ] && patterns=$(LC_ALL=C awk '
+  { gsub(/\r/, "") }
+  /^[ \t]*#/ { next }
+  { key = $0; gsub(/[^A-Za-z0-9]+/, " ", key); sub(/^ /, "", key); sub(/ $/, "", key) }
+  key == "" { if ($0 ~ /[^ -~\t]/) print $0; next }
+  { letters = key; gsub(/ /, "", letters); gsub(/ /, "[^A-Za-z0-9]*", key) }
+  length(letters) < 3 { next }
+  length(letters) < 10 { key = "(^|[^A-Za-z0-9])" key "([^A-Za-z0-9]|$)" }
+  { print key }' "$words")
+
+private_text() {
+  if [ -n "$patterns" ]; then LC_ALL=C grep -aiE -e "$patterns"; else cat >/dev/null; fi
+}
+
+# From a diff: the file names, and the lines being added with their file name in front.
+added() {
+  LC_ALL=C awk '/^\+\+\+ / { file = substr($0, 5); sub(/^"?b\//, "", file); print file; next }
+    /^\+/ { print file ": " substr($0, 2) }'
+}
+
+not_on_remote() {
+  while read -r _ local remote_ref _; do
+    case "$local" in *[!0]*) ;; *) continue ;; esac   # deleting a branch
+    case "$1" in
+      files) git log -m --name-only --pretty=format: --diff-filter=ACMR "$local" --not --remotes ;;
+      text)
+        printf '%s\n' "$remote_ref"
+        [ "$(git cat-file -t "$local")" = tag ] && git cat-file tag "$local"
+        git log --format='%an <%ae>%n%cn <%ce>%n%B' "$local" --not --remotes
+        git log -m -p -U0 --no-color --no-ext-diff --format= "$local" --not --remotes | added
+        ;;
+    esac
+  done
+}
+
+found= named=
 case "$1" in
-  staged) found=$(git diff --cached --name-only --diff-filter=ACMR | private_files) ;;
+  staged)
+    found=$(git diff --cached --name-only --diff-filter=ACMR | private_files)
+    named=$(git diff --cached -U0 --no-color --no-ext-diff | added | private_text)
+    ;;
+  message) named=$(sed '/^# -* >8 -*/,$d; /^#/d' "$2" | private_text) ;;
   tracked) found=$(git ls-files | private_files) ;;
   push)
-    found=$(while read -r _ local _ _; do
-      case "$local" in *[!0]*) ;; *) continue ;; esac   # deleting a branch
-      git log -m --name-only --pretty=format: --diff-filter=ACMR "$local" --not --remotes
-    done | private_files | sort -u)
+    refs=$(cat)
+    found=$(printf '%s\n' "$refs" | not_on_remote files | private_files)
+    named=$(printf '%s\n' "$refs" | not_on_remote text | private_text)
     ;;
-  *) echo "usage: farm-data-guard staged|tracked|push" >&2; exit 2 ;;
+  *) echo "usage: farm-data-guard staged|message FILE|push|tracked" >&2; exit 2 ;;
 esac
 
 if [ -n "$found" ]; then
   echo "Stopped: these look like private farm data, and this project is shared publicly." >&2
   printf '%s\n' "$found" | sort -u | sed 's/^/  /' >&2
   echo "Keep them in the data/ folder, and take them out of git with: git rm --cached FILE" >&2
-  exit 1
 fi
+if [ -n "$named" ]; then
+  echo "Stopped: this contains a private word, such as the farm's name, and would be public." >&2
+  printf '%s\n' "$named" | sort -u | head -n 5 | cut -c 1-120 | sed 's/^/  /' >&2
+  echo "Use a made-up name instead. The private words are listed in data/private-words.txt" >&2
+fi
+[ -z "$found$named" ]

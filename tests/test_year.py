@@ -96,5 +96,6 @@ def test_every_report_prints(farm, year):
         ["animal", "list"], ["animal", "show", "Daisy"], ["herd", "history", "goats"],
         ["logs"], ["logs", "chickens", "--kind", "eggs"], ["center", "list"],
         ["category", "list"], ["account", "list"], ["config"], ["inbox"], ["show", "T1"],
+        ["equipment", "list"],
     ):  # fmt: skip
         assert farm(*command)

@@ -162,8 +162,38 @@ def _first(conn: sqlite3.Connection) -> None:
     conn.execute("INSERT INTO centers (name, type) VALUES ('household', 'household')")
 
 
+# An item is also a center, so fuel and repairs can be recorded for it. The center's type is
+# 'other' because the list of types above can't grow without rebuilding the table.
+SCHEMA_2 = """
+CREATE TABLE equipment (
+  id INTEGER PRIMARY KEY,
+  center_id INTEGER NOT NULL UNIQUE REFERENCES centers(id),
+  make TEXT, model TEXT, model_year INTEGER, serial TEXT,
+  acquired TEXT,                   -- 2019, 2019-04 or 2019-04-30: as much as they know
+  paid_cents INTEGER CHECK (paid_cents >= 0),   -- when the purchase isn't a transaction here
+  paid_guess INTEGER NOT NULL DEFAULT 0 CHECK (paid_guess IN (0, 1)),
+  household_pct INTEGER CHECK (household_pct BETWEEN 0 AND 100),
+  out_date TEXT, out_how TEXT, out_note TEXT,
+  created_at TEXT NOT NULL,
+  voided_at TEXT,
+  void_reason TEXT,
+  CHECK ((out_date IS NULL) = (out_how IS NULL))
+) STRICT;
+CREATE VIEW v_equipment AS
+  SELECT q.id AS item, n.name, q.make, q.model, q.model_year, q.serial, q.acquired, q.paid_cents,
+         q.paid_guess, q.household_pct, q.out_date, q.out_how, q.out_note, n.note
+  FROM equipment q JOIN centers n ON n.id = q.center_id
+  WHERE q.voided_at IS NULL;
+"""
+
+
+def _equipment(conn: sqlite3.Connection) -> None:
+    for statement in _statements(SCHEMA_2):
+        conn.execute(statement)
+
+
 # Only ever add to the end of this list. People's existing books run each new step once.
-MIGRATIONS = [_first]
+MIGRATIONS = [_first, _equipment]
 
 
 def _statements(script: str) -> Iterator[str]:
@@ -198,7 +228,7 @@ def _open(path: Path) -> sqlite3.Connection:
 
 def create() -> sqlite3.Connection:
     root = data_dir()
-    for folder in ("inbox", "receipts", "backups", "exports"):
+    for folder in ("inbox", "receipts", "backups", "exports", "skills"):
         (root / folder).mkdir(parents=True, exist_ok=True)
     return _migrated(_open(db_path()))
 
@@ -293,6 +323,9 @@ def backup(conn: sqlite3.Connection) -> list[str]:
                 shutil.copy2(source, copy)
         if (root / "notes.md").exists():
             shutil.copy2(root / "notes.md", target / "notes.md")
+        if (root / "skills").is_dir():
+            skip = shutil.ignore_patterns("__pycache__")
+            shutil.copytree(root / "skills", target / "skills", ignore=skip, dirs_exist_ok=True)
     except OSError as error:
         return [f"Saved, but the outside backup did not run: {error}"]
     return []
