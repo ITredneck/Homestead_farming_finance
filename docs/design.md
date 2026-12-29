@@ -24,6 +24,7 @@ you  ->  Claude Code  ->  farm (Python command)  ->  data/farm.db (SQLite)
 - **centers** are herds, animals, crops, products, `farm` and `household`. An animal belongs to a herd.
 - **herd_events** are arrivals and departures. Head counts on any date come from these.
 - **logs** are eggs, milk, harvests, treatments, weights, miles and notes.
+- **equipment** is what the farm owns. Each item is also a center (type `other`), so fuel and repairs can be recorded for it. Facts can be edited, and the old values go in `audit`. A price typed in with `--paid` is for things bought before the books; it never counts as spending, and it is shown next to purchases in the books, not added to them.
 
 ## Two ways to look at the same money
 

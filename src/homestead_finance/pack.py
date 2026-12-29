@@ -6,7 +6,7 @@ import sqlite3
 from html import escape
 from pathlib import Path
 
-from . import FarmError, db, reports
+from . import FarmError, db, equipment, reports
 from .money import dollars
 
 
@@ -87,6 +87,21 @@ def year_end(conn: sqlite3.Connection, year: int) -> tuple[Path, list[str]]:
     write_csv(folder / "transactions.csv", header, detail(lines))
     long_term = [r for r in lines if r["category_kind"] in ("asset", "form4797")]
     write_csv(folder / "equipment-and-breeding-stock.csv", header, detail(long_term))
+    write_csv(
+        folder / "equipment-list.csv",
+        ["Entry", "Name", "Make", "Model", "Model year", "Serial", "Acquired",
+         "Paid before these books (full price)", "Price is a guess",
+         "Bought in these books (farm share)", "Household use %", "Left", "How", "Note"],
+        [
+            (f"E{i.row['item']}", i.row["name"], i.row["make"], i.row["model"],
+             i.row["model_year"], i.row["serial"], i.acquired, _plain(i.row["paid_cents"]),
+             "yes" if i.row["paid_guess"] else "",
+             "; ".join(f"T{txn}: {_plain(cents)}" for txn, cents in i.bought),
+             i.row["household_pct"], i.row["out_date"], i.row["out_how"],
+             "; ".join(filter(None, (i.row["note"], i.row["out_note"]))))
+            for i in equipment.owned_in(conn, year)
+        ],
+    )  # fmt: skip
     write_csv(
         folder / "costs.csv",
         ["For", "Type", "Income", "Costs", "Net", "Long-term purchases", "Cost per unit"],

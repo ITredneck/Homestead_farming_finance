@@ -41,7 +41,8 @@ def find(conn: sqlite3.Connection, table: str, name: str) -> sqlite3.Row:
     lowered = {n.lower(): n for n in names}
     close = [lowered[n] for n in difflib.get_close_matches(name.strip().lower(), lowered, 4, 0.5)]
     close += [n for n in names if name.strip().lower() in n.lower() and n not in close]
-    what = {"accounts": "account", "categories": "category", "centers": "herd, crop or center"}
+    what = {"accounts": "account", "categories": "category", "centers": "herd, crop or center",
+            "v_equipment": "equipment"}  # fmt: skip
     hint = f" Close matches: {', '.join(close)}." if close else ""
     raise FarmError(f"There is no {what[table]} called '{name.strip()}'.{hint}")
 

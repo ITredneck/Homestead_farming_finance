@@ -14,6 +14,7 @@ Claude works out what you mean. A small program checks it, saves it, and does al
 - **Money:** purchases, sales and transfers, split between animals, crops, products and your household.
 - **Receipts:** put photos or PDFs in a folder, and Claude reads them and files them with the entry.
 - **Animals:** head counts, named animals, treatments with withdrawal dates, weights, eggs and milk.
+- **Equipment:** what you own, when you got it, what you paid, and what it costs to run.
 - **Costs:** what each herd or crop costs and earns, cost per dozen or gallon, lifetime cost of one animal.
 - **Taxes (US):** Schedule F totals (cash method) and a year-end pack for your accountant, with every receipt.
 

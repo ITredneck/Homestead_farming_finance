@@ -8,7 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import FarmError, __version__, books, db, herd, pack, reports
+from . import FarmError, __version__, books, db, equipment, herd, pack, reports
 from .money import dollars, quantity
 
 NOTES = """# Notes about this farm
@@ -103,8 +103,10 @@ def center(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
         with db.writing(conn):
             books.add_center(conn, args.name, args.type, note=args.note)
     rows = conn.execute(
-        "SELECT n.name, n.type, p.name, n.note FROM centers n LEFT JOIN centers p"
-        " ON p.id = n.parent_id ORDER BY n.type, n.name"
+        "SELECT n.name, CASE WHEN q.id IS NULL THEN n.type ELSE 'equipment' END AS type,"
+        " p.name, n.note FROM centers n LEFT JOIN centers p ON p.id = n.parent_id"
+        " LEFT JOIN equipment q ON q.center_id = n.id WHERE q.voided_at IS NULL"
+        " ORDER BY type, n.name"
     )
     table(["Name", "Type", "Herd", "Note"], [tuple(r) for r in rows])
 
@@ -225,17 +227,20 @@ def number(text: str, letter: str) -> int:
 
 def void(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
     letter = args.entry.strip().upper()[:1]
-    if letter not in ("T", "L", "H"):
+    if letter not in ("T", "L", "H", "E"):
         raise FarmError(
-            "Start with the letter: T12 for money, L12 for a log, H12 for a herd change"
+            "Start with the letter: T12 for money, L12 for a log, H12 for a herd change, "
+            "E12 for equipment"
         )
     entry = number(args.entry, letter)
     if letter == "T":
         books.void(conn, entry, args.reason)
     elif letter == "L":
         herd.void_log(conn, entry, args.reason)
-    else:
+    elif letter == "H":
         herd.void_event(conn, entry, args.reason)
+    else:
+        equipment.void(conn, entry, args.reason)
     print(f"Voided {letter}{entry}: {args.reason}")
 
 
@@ -360,6 +365,58 @@ def log(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
     print(f"L{entry}  {row['date']}  {args.center}  {args.kind}{amount}  {args.note}".rstrip())
 
 
+# --- equipment ----------------------------------------------------------------------------
+
+
+def equipment_command(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
+    if args.action in ("add", "edit"):
+        facts = {name: getattr(args, name) for name in equipment.FACTS}
+        save = equipment.add if args.action == "add" else equipment.edit
+        save(conn, args.name, facts, guess=args.guess, note=args.note)
+    elif args.action == "out":
+        equipment.out(conn, args.name, args.how, args.date, args.note)
+    elif args.action == "back":
+        equipment.back(conn, args.name)
+    if args.action != "list":
+        show_equipment(conn, args.name)
+        return
+    listed = [i for i in equipment.items(conn) if args.all or not i.row["out_date"]]
+    table(
+        ["Entry", "Name", "Make and model", "Year", "Got", "Paid", "House use", "Status"],
+        [(f"E{i.row['item']}", i.row["name"],
+          " ".join(filter(None, (i.row["make"], i.row["model"]))), i.row["model_year"], i.acquired,
+          i.paid, percent(i.row["household_pct"]), i.status)
+         for i in listed],
+    )  # fmt: skip
+
+
+def percent(number: int | None) -> str:
+    return "" if number is None else f"{number}%"
+
+
+def show_equipment(conn: sqlite3.Connection, name: str) -> None:
+    name = equipment.get(conn, name)["name"]
+    item = next(i for i in equipment.items(conn) if i.row["name"] == name)
+    row = item.row
+    print(f"E{row['item']}  {name} ({item.status})")
+    for label, value in (
+        ("make", row["make"]), ("model", row["model"]), ("model year", row["model_year"]),
+        ("serial", row["serial"]), ("got it", item.acquired), ("paid", item.paid),
+        ("house use", percent(row["household_pct"])), ("note", row["note"]),
+        ("why it left", row["out_note"]),
+    ):  # fmt: skip
+        if value not in (None, ""):
+            print(f"  {label}: {value}")
+    if item.costs:
+        print(f"  farm costs so far: {dollars(item.costs)}")
+    if item.sold:
+        print(f"  sold for: {dollars(item.sold)}")
+    elif row["out_how"] == "sold":
+        print(f"  No sale is recorded. When paid: farm sell ... --line 'AMOUNT; equipment-sales; "
+              f"{name}'")  # fmt: skip
+    show_logs(conn, name, 10)
+
+
 # --- reports ------------------------------------------------------------------------------
 
 
@@ -408,6 +465,8 @@ def status(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
           f"profit {dollars(form['34'])} (before depreciation)")  # fmt: skip
     for name, _, count, named in reports.herds(conn):
         print(f"  {name}: {count} head" + (f", {named} named" if named else ""))
+    if owned := sum(not i.row["out_date"] for i in equipment.items(conn)):
+        print(f"  equipment: {owned} on the list")
     for who, product, safe, note in reports.withdrawals(conn):
         print(f"  WITHDRAWAL {who}: no {product} before {safe} ({note})")
     waiting = books.inbox()
@@ -567,7 +626,7 @@ def parser() -> argparse.ArgumentParser:
                "Show one money record")  # fmt: skip
     made.add_argument("entry", metavar="T12")
     made = add(commands, "void", void, "Cancel a record, keeping its history", writes=True)
-    made.add_argument("entry", metavar="T12|L12|H12")
+    made.add_argument("entry", metavar="T12|L12|H12|E12")
     made.add_argument("--reason", required=True)
     add(commands, "inbox", inbox, "Receipts waiting to be recorded")
     made = add(commands, "attach", attach, "Add a receipt to an existing record", writes=True)
@@ -618,9 +677,38 @@ def parser() -> argparse.ArgumentParser:
     made = add(kinds, "show", animal, "One animal's facts, costs and history")
     made.add_argument("name")
 
+    kinds = group("equipment", "Tractors, tools, trailers, buildings: what the farm owns")
+    for name, about in (
+        ("add", "Add something you own. A set, such as 6 gates, can be one item"),
+        ("edit", "Fill in or correct facts. An empty '' clears one"),
+    ):
+        made = add(kinds, name, equipment_command, about, writes=True)
+        made.add_argument("name")
+        made.add_argument("--make")
+        made.add_argument("--model")
+        made.add_argument("--model-year", metavar="YEAR")
+        made.add_argument("--serial")
+        made.add_argument("--acquired", metavar="DATE",
+                          help="When you got it: 2019, 2019-04 or 2019-04-30")  # fmt: skip
+        made.add_argument("--paid", help="Full price, only if it isn't recorded with 'farm buy'")
+        made.add_argument("--guess", action="store_true", help="The price is a guess")
+        made.add_argument("--household", metavar="PERCENT", help="How much of its use is personal")
+        made.add_argument("--note")
+    made = add(kinds, "out", equipment_command, "You no longer have it", writes=True)
+    made.add_argument("name")
+    made.add_argument("--how", required=True, choices=equipment.DEPARTURES)
+    made.add_argument("--note", default="")
+    when(made)
+    made = add(kinds, "back", equipment_command, "It didn't leave after all", writes=True)
+    made.add_argument("name")
+    made = add(kinds, "list", equipment_command, "What you own")
+    made.add_argument("--all", action="store_true", help="Include equipment that left")
+    made = add(kinds, "show", equipment_command, "One item's facts, costs and history")
+    made.add_argument("name")
+
     made = add(commands, "log", log, "Log eggs, milk, harvests, treatments, weights, miles",
                writes=True)  # fmt: skip
-    made.add_argument("center", help="Herd, animal or crop ('farm' for miles)")
+    made.add_argument("center", help="Herd, animal, crop or equipment ('farm' for miles)")
     made.add_argument("kind", choices=[*herd.PRODUCTION, *herd.OTHER_LOGS])
     made.add_argument("amount", nargs="?")
     made.add_argument("--unit")
@@ -649,7 +737,7 @@ def parser() -> argparse.ArgumentParser:
     add(commands, "backup", backup, "Back up now (also happens after every change)", writes=True)
     add(commands, "check", check, "Check the books for damage")
     made = add(commands, "sql", None, "Ask a read-only question. Views: v_money, v_logs, "
-               "v_herd_events")  # fmt: skip
+               "v_herd_events, v_equipment")  # fmt: skip
     made.add_argument("query")
     return top
 

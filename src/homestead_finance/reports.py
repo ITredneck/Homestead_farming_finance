@@ -121,6 +121,7 @@ def costs(conn: sqlite3.Connection, year: int) -> list[CenterCost]:
     """Income and costs per herd, crop and so on. Named animals count toward their herd."""
     found: dict[str, CenterCost] = {}
     types = {r["name"]: r["type"] for r in conn.execute("SELECT name, type FROM centers")}
+    types |= {r["name"]: "equipment" for r in conn.execute("SELECT name FROM v_equipment")}
 
     def center(row: sqlite3.Row) -> CenterCost:
         name = row["herd"] or row["center"]
