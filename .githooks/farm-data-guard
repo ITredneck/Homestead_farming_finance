@@ -1,0 +1,34 @@
+#!/bin/sh
+# Refuses to let farm data into git. Used by the hooks next to it and by CI.
+#   farm-data-guard staged    what is about to be committed
+#   farm-data-guard tracked   everything git already tracks
+#   farm-data-guard push      commits about to be pushed (reads git's pre-push input)
+
+private='^"?data/|\.(db|db-journal|db-wal|db-shm|sqlite3?)"?$'
+# Receipts and exports saved in the wrong place. docs/ and tests/ may hold samples.
+stray='\.(jpe?g|png|heic|webp|pdf|csv|xlsx)"?$'
+
+private_files() {
+  files=$(cat)
+  printf '%s\n' "$files" | grep -iE "$private"
+  printf '%s\n' "$files" | grep -iE "$stray" | grep -vE '^"?(docs|tests)/'
+}
+
+case "$1" in
+  staged) found=$(git diff --cached --name-only --diff-filter=ACMR | private_files) ;;
+  tracked) found=$(git ls-files | private_files) ;;
+  push)
+    found=$(while read -r _ local _ _; do
+      case "$local" in *[!0]*) ;; *) continue ;; esac   # deleting a branch
+      git log -m --name-only --pretty=format: --diff-filter=ACMR "$local" --not --remotes
+    done | private_files | sort -u)
+    ;;
+  *) echo "usage: farm-data-guard staged|tracked|push" >&2; exit 2 ;;
+esac
+
+if [ -n "$found" ]; then
+  echo "Stopped: these look like private farm data, and this project is shared publicly." >&2
+  printf '%s\n' "$found" | sort -u | sed 's/^/  /' >&2
+  echo "Keep them in the data/ folder, and take them out of git with: git rm --cached FILE" >&2
+  exit 1
+fi
