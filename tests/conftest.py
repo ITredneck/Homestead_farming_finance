@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from homestead_finance import cli, db
+from homestead_finance import cli, db, update
 
 
 @pytest.fixture
@@ -10,6 +10,7 @@ def farm(tmp_path, monkeypatch, capsys):
     """Runs `farm` commands against throwaway books. Returns the output; fails on an error."""
     monkeypatch.setenv("FARM_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(cli, "protect_repo", lambda: None)
+    monkeypatch.setattr(update, "due", lambda: False)
 
     def run(*args: str, error: str | None = None) -> str:
         code = cli.main([str(a) for a in args])

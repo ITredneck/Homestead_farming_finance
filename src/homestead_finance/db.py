@@ -219,8 +219,9 @@ def now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
-def _open(path: Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(path, isolation_level=None, timeout=10)
+def open_as_is() -> sqlite3.Connection:
+    """Open the books without upgrading them. Commands use connect()."""
+    conn = sqlite3.connect(db_path(), isolation_level=None, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -230,13 +231,13 @@ def create() -> sqlite3.Connection:
     root = data_dir()
     for folder in ("inbox", "receipts", "backups", "exports", "skills"):
         (root / folder).mkdir(parents=True, exist_ok=True)
-    return _migrated(_open(db_path()))
+    return _migrated(open_as_is())
 
 
 def connect() -> sqlite3.Connection:
     if not db_path().exists():
         raise FarmError(f"No books yet in {data_dir()}. Start with: uv run farm init --name NAME")
-    return _migrated(_open(db_path()))
+    return _migrated(open_as_is())
 
 
 def _migrated(conn: sqlite3.Connection) -> sqlite3.Connection:
