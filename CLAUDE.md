@@ -29,6 +29,10 @@ uv run farm sql "SELECT party, SUM(amount_cents)/100.0 AS paid FROM v_money WHER
 - **Equipment:** `equipment add` lists what they own. Use `--paid` only for things bought before these books. For a new purchase, add the item without `--paid`, then `buy` with `"600; equipment; tiller"`. Fuel and repairs can be FOR an item. `--household` is only a fact about it, so still split shared costs: `tractor 70%, household 30%`.
 - **Paying off a card** or moving the owner's money in or out is a `transfer`. Purchases made on the card are recorded when charged.
 
+## Updates
+
+The first `farm` command of the day also updates the program and upgrades the books. If it says it was updated, tell the person what's new in plain words, and read again any instructions it lists. If it says why it couldn't update, tell them and offer to help. `uv run farm config auto-update off` stops it.
+
 ## Personal skills
 
 `farm status` lists this farm's own skills, with when to use each. They live in `data/skills/NAME/`: a `SKILL.md` with the instructions, and any scripts next to it. When a request fits one, read its `SKILL.md` first and follow it. To make or change one, use the `personal-skills` skill. The rules below apply to them too, so their scripts write to the books only through `farm`.

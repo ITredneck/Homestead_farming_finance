@@ -8,7 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import FarmError, __version__, books, db, equipment, herd, pack, reports, skills
+from . import FarmError, __version__, books, db, equipment, herd, pack, reports, skills, update
 from .money import dollars, quantity
 
 NOTES = """# Notes about this farm
@@ -106,6 +106,8 @@ def config(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
             if folder.is_relative_to(db.REPO) or folder.is_relative_to(db.data_dir()):
                 raise FarmError("Pick a backup folder outside this project")
             value = str(folder)
+        if args.key == "auto-update" and value not in ("on", "off"):
+            raise FarmError("auto-update is either on or off")
         with db.writing(conn):
             conn.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (args.key, value))
         protect_name(conn)
@@ -594,7 +596,7 @@ def parser() -> argparse.ArgumentParser:
     add(commands, "status", status, "Where things stand, and what needs attention")
 
     made = add(commands, "config", config, "Show or change settings", writes=True)
-    made.add_argument("key", nargs="?", choices=["name", "backup-dir"])
+    made.add_argument("key", nargs="?", choices=["name", "backup-dir", "auto-update"])
     made.add_argument("value", nargs="?")
 
     kinds = group("account", "Bank accounts, cash box, cards, personal money")
@@ -777,7 +779,11 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
+    argv = sys.argv[1:] if argv is None else argv
     args = parser().parse_args(argv)
+    # Not for config, so that turning updates off doesn't start one.
+    if args.command != "config" and update.due() and update.run():
+        return update.hand_over(argv)
     conn = None
     try:
         if args.command == "init":

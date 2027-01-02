@@ -16,6 +16,7 @@ you  ->  Claude Code  ->  farm (Python command)  ->  data/farm.db (SQLite)
 | Single-entry with split lines, not double-entry | Enough for cash-method Schedule F, and simpler. Account balances still compare with bank statements |
 | Void and re-enter | The history stays readable, and nothing disappears |
 | Personal skills live in `data/skills`, and `farm status` lists them | They can hold private paths and names, so they stay out of git. Claude Code doesn't load skills from inside `data/` when it starts, and every session starts with `status` |
+| The first command each day updates the program from `main` | People who keep books shouldn't need git. It only fast-forwards, so it can't overwrite local changes, and it checks before opening the books, so a fix can arrive even if they won't open. The new version then runs the command, in a new process, because the old one has the old code and database steps loaded |
 | No runtime dependencies | Nothing to break between `git clone` and the first entry |
 
 ## Data model

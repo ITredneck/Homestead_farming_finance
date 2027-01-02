@@ -32,7 +32,13 @@ claude
 
 Then say **"set up my farm"**. The first time Claude runs `uv run farm`, it asks for permission; you can choose not to be asked again.
 
-To get new features later, run `git pull`. Your books are backed up and upgraded the next time you use them.
+## Updates
+
+The first time you use your books each day, the program checks this repository for a newer version. If there is one, the program updates itself, backs up and upgrades your books if they need it, and Claude tells you what's new. [CHANGELOG.md](CHANGELOG.md) has the full list.
+
+- **It never overwrites your changes.** If you changed the program yourself and git can't add the update cleanly, it says so and leaves your copy alone.
+- **To update by hand instead**, run `uv run farm config auto-update off`, and `git pull` when you want the newest version.
+- **If your copy has no `CHANGELOG.md`**, it's from before automatic updates. Run `git pull` once to get them.
 
 ## Your data stays yours
 

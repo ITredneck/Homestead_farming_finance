@@ -35,4 +35,10 @@ uv run --group dev pytest
 - **Tax lines live in `tax.py`.** Check them against the IRS form for that year, and say which form in the pull request.
 - **Error messages say what to do next.** Claude and people both act on them.
 
+## What reaches people
+
+Everyone's copy updates itself from `main` once a day, so anything merged there runs on real books by the next day. Merge only when CI passes.
+
+If people will notice a change, add a line for it at the top of `CHANGELOG.md`, under today's date. That line is what they are shown after the update. A reworded line is shown again, so leave old ones alone.
+
 When a command changes, update `CLAUDE.md` and the skills in `.claude/skills/` that mention it.
