@@ -17,6 +17,9 @@ you  ->  Claude Code  ->  farm (Python command)  ->  data/farm.db (SQLite)
 | Void and re-enter | The history stays readable, and nothing disappears |
 | Personal skills live in `data/skills`, and `farm status` lists them | They can hold private paths and names, so they stay out of git. Claude Code doesn't load skills from inside `data/` when it starts, and every session starts with `status` |
 | The first command each day updates the program from `main` | People who keep books shouldn't need git. It only fast-forwards, so it can't overwrite local changes, and it checks before opening the books, so a fix can arrive even if they won't open. The new version then runs the command, in a new process, because the old one has the old code and database steps loaded |
+| A label is a text file, and `farm` turns it into a PDF the size of the label | Anyone can reword a text file, and every system can print a PDF. Type is sized to fit, so one label works in any size. The PDF uses the fonts every PDF program has, so nothing extra is needed to make it |
+| The logo is one JPG or PNG in `data/labels`, put into the PDF unchanged | A PDF can hold both kinds as they are, so no image library is needed. That rules out see-through PNGs, which would have to be redrawn, and `farm label logo` says so when one is added |
+| `farm label print` runs `data/skills/label-printer/print.py` | Label printers differ in drivers, connections and quirks. Each farm's script stays private and can change without touching the program |
 | No runtime dependencies | Nothing to break between `git clone` and the first entry |
 
 ## Data model
