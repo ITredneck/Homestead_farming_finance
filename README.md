@@ -15,6 +15,7 @@ Claude works out what you mean. A small program checks it, saves it, and does al
 - **Receipts:** put photos or PDFs in a folder, and Claude reads them and files them with the entry.
 - **Animals:** head counts, named animals, treatments with withdrawal dates, weights, eggs and milk.
 - **Equipment:** what you own, when you got it, what you paid, and what it costs to run.
+- **Labels:** labels for what you sell, in any size, with your logo and the dates filled in.
 - **Costs:** what each herd or crop costs and earns, cost per dozen or gallon, lifetime cost of one animal.
 - **Taxes (US):** Schedule F totals (cash method) and a year-end pack for your accountant, with every receipt.
 
@@ -50,7 +51,8 @@ data/
   inbox/       put new receipts here
   receipts/    receipts that are recorded
   backups/     a copy for each day you make changes
-  exports/     accountant packs and CSV files
+  exports/     accountant packs, CSV files and labels to print
+  labels/      what your product labels say, and your logo
   notes.md     what Claude should remember about your farm
   skills/      your own instructions and scripts for Claude
   private-words.txt   words git must never publish
@@ -64,10 +66,11 @@ data/
 
 ## Make it your own
 
-Two places in `data/` change how Claude works for you, and neither goes to git:
+Three places in `data/` change how Claude works for you, and none of them go to git:
 
 - **Facts and preferences** go in `notes.md`, which Claude reads every session. Just say "remember that the power bill is 70% household".
 - **Your own scripts and routines** go in `skills/`. Say something like "make a skill that reads the egg counts from the spreadsheet on my NAS", and Claude writes it with you.
+- **Your labels** go in `labels/`, one text file each, along with your logo. To add the logo, give Claude the picture and say "use this as our logo". If you have a label printer, Claude helps you write the small script that prints on it. That script is yours too, in `skills/label-printer/`.
 
 Each skill is a folder with a `SKILL.md`. Its description tells Claude when to use it, and the rest says how. `farm status` lists your skills at the start of a session, so Claude knows what you have. Only add scripts you trust: they run on your computer like any other program.
 

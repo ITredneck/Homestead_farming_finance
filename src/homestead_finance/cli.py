@@ -8,7 +8,20 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import FarmError, __version__, books, db, equipment, herd, pack, reports, skills, update
+from . import (
+    FarmError,
+    __version__,
+    books,
+    db,
+    equipment,
+    herd,
+    labels,
+    logo,
+    pack,
+    reports,
+    skills,
+    update,
+)
 from .money import dollars, quantity
 
 NOTES = """# Notes about this farm
@@ -445,6 +458,41 @@ def show_equipment(conn: sqlite3.Connection, name: str) -> None:
     show_logs(conn, name, 10)
 
 
+# --- labels -------------------------------------------------------------------------------
+
+
+def label(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
+    if args.action == "list":
+        for name in labels.names():
+            try:
+                made = labels.read(name)
+            except FarmError as error:
+                print(f"  {name}: NOT READY: {error}")
+                continue
+            size = " x ".join(f"{side / labels.POINTS:.4g}" for side in (made.width, made.height))
+            needs = f"; needs {', '.join(made.blanks)}" if made.blanks else ""
+            print(f"  {name}: {size} inches{needs}")
+        if not labels.names():
+            print(f"  No labels yet. They go in {labels.folder()}")
+        if not labels.printer().is_file():
+            print("  No label printer is set up. Labels can still be made and printed as PDFs")
+        return
+    if args.action == "logo":
+        print(f"Logo: {logo.save(Path(args.file))}")
+        print("  Put {logo} on a line of its own in a label to show it")
+        return
+    values = {}
+    for text in args.set:
+        key, equals, value = text.partition("=")
+        if not equals:
+            raise FarmError(f"Write --set like --set \"weight=1.25 lb\", not '{text}'")
+        values[key] = value
+    page = labels.make(conn, args.name, args.date, values)
+    print(f"Label: {page}")
+    if args.action == "print":
+        labels.send(page, args.copies)
+
+
 # --- reports ------------------------------------------------------------------------------
 
 
@@ -754,6 +802,22 @@ def parser() -> argparse.ArgumentParser:
     made.add_argument("center", nargs="?")
     made.add_argument("--kind", default="")
     made.add_argument("--limit", type=int, default=30)
+
+    kinds = group("label", "Labels for what you sell")
+    add(kinds, "list", label, "Your labels, their sizes and what each one needs")
+    made = add(kinds, "logo", label, "Use a picture as the logo on your labels", writes=True)
+    made.add_argument("file", help="A JPG, or a PNG without a see-through background")
+    for name, about in (
+        ("make", "Make a label as a PDF, to look at or print yourself"),
+        ("print", "Make a label and print it on your label printer"),
+    ):
+        made = add(kinds, name, label, about)
+        made.add_argument("name")
+        made.add_argument("--set", action="append", default=[], metavar="WHAT=TEXT",
+                          help="Fill in what the label asks for: 'weight=1.25 lb'")  # fmt: skip
+        when(made)
+        if name == "print":
+            made.add_argument("--copies", type=int, default=1)
 
     made = add(commands, "report", report, "Schedule F, costs, or animals")
     made.add_argument("what", choices=["schedule-f", "costs", "animals"])

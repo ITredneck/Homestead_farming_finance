@@ -229,7 +229,7 @@ def open_as_is() -> sqlite3.Connection:
 
 def create() -> sqlite3.Connection:
     root = data_dir()
-    for folder in ("inbox", "receipts", "backups", "exports", "skills"):
+    for folder in ("inbox", "receipts", "backups", "exports", "labels", "skills"):
         (root / folder).mkdir(parents=True, exist_ok=True)
     return _migrated(open_as_is())
 
@@ -324,9 +324,10 @@ def backup(conn: sqlite3.Connection) -> list[str]:
                 shutil.copy2(source, copy)
         if (root / "notes.md").exists():
             shutil.copy2(root / "notes.md", target / "notes.md")
-        if (root / "skills").is_dir():
-            skip = shutil.ignore_patterns("__pycache__")
-            shutil.copytree(root / "skills", target / "skills", ignore=skip, dirs_exist_ok=True)
+        skip = shutil.ignore_patterns("__pycache__")
+        for name in ("labels", "skills"):
+            if (root / name).is_dir():
+                shutil.copytree(root / name, target / name, ignore=skip, dirs_exist_ok=True)
     except OSError as error:
         return [f"Saved, but the outside backup did not run: {error}"]
     return []

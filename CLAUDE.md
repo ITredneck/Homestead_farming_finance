@@ -18,6 +18,7 @@ uv run farm log Daisy treatment --note "CDT shot" --no-meat-before 2026-03-25
 uv run farm herd change chickens -2 --how predator
 uv run farm equipment add tractor --make Acme --model T-20 --acquired 2019 --paid 4500 --guess
 uv run farm equipment out tiller --how sold
+uv run farm label print eggs --copies 12
 uv run farm sql "SELECT party, SUM(amount_cents)/100.0 AS paid FROM v_money WHERE kind='expense' GROUP BY party"
 ```
 
@@ -27,6 +28,7 @@ uv run farm sql "SELECT party, SUM(amount_cents)/100.0 AS paid FROM v_money WHER
 - **Refunds** are negative: `--total -12.50 --line "-12.50; feed; chickens"`.
 - **Sales tax** they charged a customer is its own line: `"3.20; sales-tax; farm"`.
 - **Equipment:** `equipment add` lists what they own. Use `--paid` only for things bought before these books. For a new purchase, add the item without `--paid`, then `buy` with `"600; equipment; tiller"`. Fuel and repairs can be FOR an item. `--household` is only a fact about it, so still split shared costs: `tractor 70%, household 30%`.
+- **Labels** for what they sell: use the `labels` skill to make one, or to set up a label printer.
 - **Paying off a card** or moving the owner's money in or out is a `transfer`. Purchases made on the card are recorded when charged.
 
 ## Updates
